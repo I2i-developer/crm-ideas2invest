@@ -10,11 +10,11 @@ import { authFetch } from "@/lib/authFetch";
 import FormInput from "@/app/(dashboard)/admin/clients/components/FormInput";
 import FormSelect from "@/app/(dashboard)/admin/clients/components/FormSelect";
 import { formatDateDDMonYYYY, formatDateTimeDDMonYYYY } from "@/lib/dateFormat";
-import { mergeCallingEodPrefill } from "@/lib/sales/eodPrefill";
+import { combineEodWork, mergeCallingEodPrefill } from "@/lib/sales/eodPrefill";
+import WorkSummaryPoints from "./WorkSummaryPoints";
 
 const emptyForm = {
   report_date: "",
-  work_summary: "",
   completed_work: "",
   pending_work: "",
   blockers: "",
@@ -38,20 +38,16 @@ function numberValue(value) {
   return Number.isFinite(number) ? number : 0;
 }
 
-function completedItems(value) {
-  return String(value || "")
-    .split(/\r?\n/)
-    .map((item) => item.trim().replace(/^\d+[\).]\s*/, ""))
-    .filter(Boolean);
-}
-
-function NumberedText({ text }) {
-  const items = completedItems(text);
-  if (!items.length) return null;
+function WorkSummaryInput({ name, value, onValueChange }) {
   return (
-    <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
-      {items.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}
-    </ol>
+    <>
+      <FormInput label="Work Summary & Completions" name={name} required multiline rows={5} value={value} onValueChange={onValueChange}
+        placeholder={"Reviewed pending cases\n- Confirmed missing documents\n- Sent client follow-up"} />
+      {value.trim() && <details className="mt-2 rounded-lg border border-slate-200 px-3 py-2">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Preview summary</summary>
+        <WorkSummaryPoints text={value} className="mt-2" />
+      </details>}
+    </>
   );
 }
 
@@ -97,8 +93,7 @@ export default function EodReportPage({ workspace = "operations" }) {
         if (todayReport) {
           setForm({
             report_date: todayReport.report_date || data.today,
-            work_summary: todayReport.work_summary || "",
-            completed_work: todayReport.completed_work || "",
+            completed_work: combineEodWork(todayReport),
             pending_work: todayReport.pending_work || "",
             blockers: todayReport.blockers || "",
             tomorrow_plan: todayReport.tomorrow_plan || "",
@@ -107,7 +102,10 @@ export default function EodReportPage({ workspace = "operations" }) {
             tasks_pending: numberValue(todayReport.tasks_pending),
           });
         } else {
-          setForm((current) => ({ ...current, ...(calling?.prefill || {}), report_date: calling?.prefill?.report_date || data.today || new Date().toISOString().slice(0, 10) }));
+          setForm((current) => ({
+            ...(calling ? mergeCallingEodPrefill(current, calling.prefill) : current),
+            report_date: calling?.prefill?.report_date || data.today || new Date().toISOString().slice(0, 10),
+          }));
           if (calling) setCallingApplied(true);
         }
       }
@@ -137,8 +135,7 @@ export default function EodReportPage({ workspace = "operations" }) {
     setEditingId(report.id);
     setForm({
       report_date: report.report_date || today,
-      work_summary: report.work_summary || "",
-      completed_work: report.completed_work || "",
+      completed_work: combineEodWork(report),
       pending_work: report.pending_work || "",
       blockers: report.blockers || "",
       tomorrow_plan: report.tomorrow_plan || "",
@@ -151,11 +148,16 @@ export default function EodReportPage({ workspace = "operations" }) {
 
   async function submitReport(event, statusOverride = null) {
     event.preventDefault();
+    if (!form.completed_work.trim()) {
+      toast.error("Work summary is required");
+      return;
+    }
     setSaving(true);
     const isEditing = Boolean(editingId);
     try {
       const payload = {
         ...form,
+        work_summary: "",
         status: statusOverride || "Submitted",
         tasks_completed: numberValue(form.tasks_completed),
         tasks_pending: numberValue(form.tasks_pending),
@@ -237,10 +239,7 @@ export default function EodReportPage({ workspace = "operations" }) {
           <FormInput label="Tasks Completed" name="tasks_completed" type="number" value={form.tasks_completed} onValueChange={(value) => setField("tasks_completed", value)} />
           <FormInput label="Tasks Pending" name="tasks_pending" type="number" value={form.tasks_pending} onValueChange={(value) => setField("tasks_pending", value)} />
           <div className="lg:col-span-3">
-            <FormInput label="Overall Work Summary" name="work_summary" multiline rows={3} value={form.work_summary} onValueChange={(value) => setField("work_summary", value)} />
-          </div>
-          <div className="lg:col-span-3">
-            <FormInput label="Completed Work (one item per line)" name="completed_work" required multiline rows={4} value={form.completed_work} onValueChange={(value) => setField("completed_work", value)} />
+            <WorkSummaryInput name="completed_work" value={form.completed_work} onValueChange={(value) => setField("completed_work", value)} />
           </div>
           <FormInput label="Pending Work" name="pending_work" multiline rows={3} value={form.pending_work} onValueChange={(value) => setField("pending_work", value)} />
           <FormInput label="Blockers / Support Needed" name="blockers" multiline rows={3} value={form.blockers} onValueChange={(value) => setField("blockers", value)} />
@@ -285,7 +284,7 @@ export default function EodReportPage({ workspace = "operations" }) {
                     {report.submitted_at && <span className="text-xs text-slate-500">Submitted {formatDateTimeDDMonYYYY(report.submitted_at)}</span>}
                   </div>
                   <h3 className="mt-3 text-base font-bold text-slate-950">{report.work_summary}</h3>
-                  <NumberedText text={report.completed_work} />
+                  <WorkSummaryPoints text={report.completed_work} className="mt-2" />
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <button type="button" onClick={() => editReport(report)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700">
@@ -347,10 +346,7 @@ export default function EodReportPage({ workspace = "operations" }) {
                 <FormInput label="Tasks Completed" name="edit_tasks_completed" type="number" value={form.tasks_completed} onValueChange={(value) => setField("tasks_completed", value)} />
                 <FormInput label="Tasks Pending" name="edit_tasks_pending" type="number" value={form.tasks_pending} onValueChange={(value) => setField("tasks_pending", value)} />
                 <div className="lg:col-span-3">
-                  <FormInput label="Overall Work Summary" name="edit_work_summary" multiline rows={3} value={form.work_summary} onValueChange={(value) => setField("work_summary", value)} />
-                </div>
-                <div className="lg:col-span-3">
-                  <FormInput label="Completed Work (one item per line)" name="edit_completed_work" required multiline rows={4} value={form.completed_work} onValueChange={(value) => setField("completed_work", value)} />
+                  <WorkSummaryInput name="edit_completed_work" value={form.completed_work} onValueChange={(value) => setField("completed_work", value)} />
                 </div>
                 <FormInput label="Pending Work" name="edit_pending_work" multiline rows={3} value={form.pending_work} onValueChange={(value) => setField("pending_work", value)} />
                 <FormInput label="Blockers / Support Needed" name="edit_blockers" multiline rows={3} value={form.blockers} onValueChange={(value) => setField("blockers", value)} />

@@ -293,6 +293,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, s
     { name: "KYC Status", path: "/admin/kyc-status", icon: IdCard },
     { name: "My Work Tracker", path: "/operations/my-work-tracker", icon: ListChecks, operationsOnly: true },
     { name: "Team Performance", path: "/admin/team-performance", icon: ChartNoAxesCombined, adminOnly: true },
+    { name: "My Performance", path: userData.role === "sales" ? "/sales/my-performance" : "/operations/my-performance", icon: ChartNoAxesCombined, operationsOnly: true },
     {
       name: "EOD Reports",
       path: userData.role === "sales" ? "/sales/eod-report" : userData.role === "operations" ? "/operations/eod-report" : "/admin/eod-reports",
@@ -307,7 +308,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, s
     { name: "Company", path: "/admin/company", icon: null, companyLogo: true },
     { name: "Audit", path: "/admin/audit", icon: ShieldCheck, adminOnly: true },
   ].filter((item) => {
-      if (userData.role === "sales") return ["Dashboard", "Calling Desk", "Tasks", "Meeting Notes", "Self Reminders", "Calculators", "Required Docs", "EOD Reports", "Company"].includes(item.name);
+      if (userData.role === "sales") return ["Dashboard", "Calling Desk", "Tasks", "My Performance", "Meeting Notes", "Self Reminders", "Calculators", "Required Docs", "EOD Reports", "Company"].includes(item.name);
     if (item.salesOnly) return false;
     if (item.adminOnly && userData.role !== "admin") return false;
     if (item.operationsOnly && userData.role !== "operations") return false;

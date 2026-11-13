@@ -43,7 +43,7 @@ function reportPayload(body, userId, existing = {}) {
   return {
     report_date: dateKey(body.report_date || existing.report_date),
     work_summary: text(body.work_summary ?? existing.work_summary),
-    completed_work: text(body.completed_work ?? existing.completed_work),
+    completed_work: String(body.completed_work ?? existing.completed_work ?? "").trim(),
     pending_work: text(body.pending_work ?? existing.pending_work) || null,
     blockers: text(body.blockers ?? existing.blockers) || null,
     tomorrow_plan: text(body.tomorrow_plan ?? existing.tomorrow_plan) || null,
@@ -188,7 +188,10 @@ export async function POST(request) {
 
   const payload = reportPayload({ ...body, report_date: reportDate }, user.id, existing || {});
   if (!payload.completed_work) {
-    return NextResponse.json({ error: "Completed work is required" }, { status: 400 });
+    return NextResponse.json({ error: "Work summary is required" }, { status: 400 });
+  }
+  if (payload.completed_work.length > 10002) {
+    return NextResponse.json({ error: "Work summary must be 10,002 characters or fewer" }, { status: 400 });
   }
 
   const mutation = existing

@@ -14,14 +14,16 @@ export function buildCallingEodPrefill(row, source, date) {
   };
 }
 
+export function combineEodWork(report) {
+  return [report?.work_summary, report?.completed_work].map((value) => String(value || "").trim()).filter(Boolean).join("\n\n");
+}
+
 export function mergeCallingEodPrefill(current, prefill) {
-  const items = (value) => String(value || "").split(/\r?\n/).map((line) => line.trim().replace(/^\d+[.)]\s*/, "")).filter(Boolean);
-  const combined = [...new Set([...items(current.completed_work), ...items(prefill.completed_work)])];
   const append = (existing, added) => !existing ? added : existing.includes(added) ? existing : `${existing}\n${added}`;
   return {
     ...current,
-    work_summary: append(current.work_summary || "", prefill.work_summary),
-    completed_work: combined.map((line, index) => `${index + 1}. ${line}`).join("\n"),
+    work_summary: "",
+    completed_work: append(combineEodWork(current), combineEodWork(prefill)),
     client_followups: append(current.client_followups || "", prefill.client_followups),
   };
 }

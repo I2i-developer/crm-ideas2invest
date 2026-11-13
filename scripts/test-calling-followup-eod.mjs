@@ -30,8 +30,44 @@ test("calling EOD prefill uses call counts, preserves unrelated work and merges 
   const current={completed_work:"1. Prepared proposal",pending_work:"Pending case",tasks_completed:7,work_summary:"Manual work",client_followups:"Manual note"};
   const snapshot=structuredClone(current),merged=prefill.mergeCallingEodPrefill(current,draft);
   assert.deepEqual(current,snapshot);assert.equal(merged.pending_work,"Pending case");assert.equal(merged.tasks_completed,7);
-  assert.match(merged.work_summary,/Manual work/);assert.match(merged.client_followups,/Manual note/);
+  assert.equal(merged.work_summary,"");
+  assert.match(merged.completed_work,/Manual work\n\n1\. Prepared proposal/);
+  assert.match(merged.completed_work,/Calling activity for Website/);
+  assert.match(merged.client_followups,/Manual note/);
   assert.deepEqual(prefill.mergeCallingEodPrefill(merged,draft),merged);
+});
+test("one work summary retains both legacy fields, including long reports",()=>{
+  assert.equal(prefill.combineEodWork({work_summary:"  Existing summary  "}),"Existing summary");
+  assert.equal(prefill.combineEodWork({completed_work:"1. Completed item"}),"1. Completed item");
+  assert.equal(prefill.combineEodWork({work_summary:" ",completed_work:" "}),"");
+  const report={work_summary:"a".repeat(5000),completed_work:"b".repeat(5000)};
+  assert.equal(prefill.combineEodWork(report),report.work_summary+"\n\n"+report.completed_work);
+});
+test("EOD create and edit require nonblank work and save the full merged text",async()=>{
+  const existing={id:"report",created_by:user,status:"Draft",work_summary:"Legacy summary",completed_work:"Legacy item"};
+  let saved;
+  const db={from(){
+    return {select(){return this},eq(){return this},maybeSingle:async()=>({data:existing}),update(payload){saved=payload;return this},single:async()=>({data:{id:existing.id,...saved}})};
+  }};
+  const mocks={
+    "next/server":{NextResponse:{json:(data,options)=>Response.json(data,options)}},
+    "@/lib/supabaseServer":{createClient:async()=>db},
+    "@/lib/auth/permissions":{getAuthContext:async()=>({user:{id:user},role:"sales"}),isAdmin:()=>false,canSubmitEod:()=>true,CRM_USER_ROLES:["sales","operations"]},
+    "@/lib/audit/logger":{writeAuditLog:async()=>{}},
+    "@/lib/tasks/assignees":{getTaskDataClient:()=>db},
+  };
+  for(const [file,method] of [["route.js","POST"],["[id]/route.js","PATCH"]]){
+    const route=await load(`src/app/api/operations/eod-reports/${file}`,mocks);
+    const write=(completed_work)=>route[method](new Request("https://crm.test/api/operations/eod-reports",{method,body:JSON.stringify({work_summary:"",completed_work})}),{params:Promise.resolve({id:existing.id})});
+    saved=undefined;
+    assert.equal((await write("  \n ")).status,400);
+    assert.equal((await write("x".repeat(10003))).status,400);
+    assert.equal(saved,undefined);
+    const combined=prefill.combineEodWork({work_summary:"a".repeat(5000),completed_work:"b".repeat(5000)});
+    assert.equal((await write(combined)).status,200);
+    assert.equal(saved.completed_work,combined);
+    assert.equal(saved.work_summary,"");
+  }
 });
 test("EOD handoff reads authenticated user's data, returns existing report and performs no writes",async()=>{
   let role="sales",rpcArgs;

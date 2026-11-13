@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import PageHeader from "@/components/PageHeader";
 import EodReviewReplies from "@/components/EodReviewReplies";
+import WorkSummaryPoints from "@/components/eod/WorkSummaryPoints";
 import { authFetch } from "@/lib/authFetch";
 import FormInput from "@/app/(dashboard)/admin/clients/components/FormInput";
 import FormSelect from "@/app/(dashboard)/admin/clients/components/FormSelect";
@@ -28,23 +29,6 @@ function hasText(value) {
 function positiveCount(value) {
   const number = Number(value || 0);
   return Number.isFinite(number) && number > 0;
-}
-
-function completedItems(value) {
-  return String(value || "")
-    .split(/\r?\n/)
-    .map((item) => item.trim().replace(/^\d+[\).]\s*/, ""))
-    .filter(Boolean);
-}
-
-function NumberedText({ text, className = "" }) {
-  const items = completedItems(text);
-  if (!items.length) return null;
-  return (
-    <ol className={`list-decimal space-y-1.5 pl-5 text-sm leading-6 text-slate-700 ${className}`}>
-      {items.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}
-    </ol>
-  );
 }
 
 const USER_TONES = [
@@ -274,7 +258,7 @@ export default function AdminEodReportsPage() {
                     {report.submitted_at && <span className="text-xs text-slate-500">Submitted {formatDateTimeDDMonYYYY(report.submitted_at)}</span>}
                   </div>
                   <h2 className="mt-3 text-base font-bold text-slate-950">{report.work_summary || "EOD report"}</h2>
-                  <NumberedText text={report.completed_work} className="mt-2" />
+                  <WorkSummaryPoints text={report.completed_work} className="mt-2" />
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <button type="button" onClick={() => setViewReport(report)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">
@@ -372,7 +356,7 @@ function EodViewOverlay({ report, toneIndex, onClose }) {
         <div className="max-h-[calc(92vh-96px)] overflow-y-auto p-4 sm:p-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Completed Work</p>
-            <NumberedText text={report.completed_work} className="mt-3" />
+            <WorkSummaryPoints text={report.completed_work} className="mt-3" />
           </section>
 
           {metricCards.length > 0 && (
