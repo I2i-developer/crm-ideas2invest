@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from "chart.js";
 import { Bar, Doughnut } from "react-chartjs-2";
+import useChartInk from "@/lib/useChartInk";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
@@ -49,6 +50,7 @@ function ChartCard({ title, subtitle, children }) {
 }
 
 function DoughnutChart({ values }) {
+  const ink = useChartInk("#4b5563");
   const entries = entriesFromMap(values);
   if (!entries.length) return <EmptyChart />;
 
@@ -75,7 +77,7 @@ function DoughnutChart({ values }) {
               position: "bottom",
               labels: {
                 boxWidth: 10,
-                color: "#4b5563",
+                color: ink,
                 font: { size: 12 },
               },
             },
@@ -87,6 +89,7 @@ function DoughnutChart({ values }) {
 }
 
 function BarChart({ values, horizontal = false }) {
+  const ink = useChartInk("#6b7280");
   const entries = entriesFromMap(values);
   if (!entries.length) return <EmptyChart />;
 
@@ -115,12 +118,12 @@ function BarChart({ values, horizontal = false }) {
           scales: {
             x: {
               beginAtZero: true,
-              ticks: { precision: 0, color: "#6b7280" },
+              ticks: { precision: 0, color: ink },
               grid: { color: "rgba(148, 163, 184, 0.18)" },
             },
             y: {
               beginAtZero: true,
-              ticks: { precision: 0, color: "#6b7280" },
+              ticks: { precision: 0, color: ink },
               grid: { display: horizontal, color: "rgba(148, 163, 184, 0.18)" },
             },
           },
@@ -131,6 +134,7 @@ function BarChart({ values, horizontal = false }) {
 }
 
 function WorkTrackerBarChart({ values }) {
+  const ink = useChartInk();
   const entries = ["Pending", "In progress", "Done", "On hold", "Cancelled"]
     .map((label) => [label, Number(values?.[label] || 0)])
     .filter(([, value]) => value > 0);
@@ -167,14 +171,14 @@ function WorkTrackerBarChart({ values }) {
           scales: {
             x: {
               ticks: {
-                color: "#475569",
+                color: ink,
                 font: { size: 12, weight: "600" },
               },
               grid: { display: false },
             },
             y: {
               beginAtZero: true,
-              ticks: { precision: 0, color: "#64748b" },
+              ticks: { precision: 0, color: ink },
               grid: { color: "rgba(148, 163, 184, 0.18)" },
             },
           },

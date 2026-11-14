@@ -66,6 +66,7 @@
 
 import { X, ExternalLink } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
+import CrmTooltip from "@/components/CrmTooltip";
 
 export default function ParsedDataModal({ parsedData, onClose }) {
   const router = useRouter();
@@ -81,13 +82,14 @@ export default function ParsedDataModal({ parsedData, onClose }) {
       <div className="bg-white w-[600px] max-h-[80vh] overflow-y-auto rounded-2xl p-6 relative shadow-xl">
 
         {/* Close Button */}
-        <button
+        <CrmTooltip content="Close parsed data" asChild><button
           className="absolute top-4 right-4 p-1 rounded hover:bg-gray-100"
           onClick={onClose}
-          title="Close"
+          type="button"
+          aria-label="Close parsed data"
         >
           <X size={20} className="text-gray-500" />
-        </button>
+        </button></CrmTooltip>
 
         <h2 className="text-xl font-semibold mb-6">Parsed KYC Data</h2>
 

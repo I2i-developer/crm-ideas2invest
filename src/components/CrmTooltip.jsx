@@ -6,6 +6,7 @@ export default function CrmTooltip({
   content,
   children,
   side = "top",
+  asChild = false,
   className = "",
   tooltipClassName = "",
 }) {
@@ -14,7 +15,7 @@ export default function CrmTooltip({
   return (
     <Tooltip.Provider delayDuration={120}>
       <Tooltip.Root>
-        <Tooltip.Trigger asChild><span className={`relative inline-flex ${className}`}>{children}</span></Tooltip.Trigger>
+        <Tooltip.Trigger asChild>{asChild ? children : <span className={`relative inline-flex ${className}`}>{children}</span>}</Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content side={side} sideOffset={8} collisionPadding={12}
             style={{ maxWidth: "min(16rem, calc(100vw - 24px))" }}

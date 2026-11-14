@@ -30,6 +30,7 @@ import {
   Tooltip,
 } from "chart.js";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
+import useChartInk from "@/lib/useChartInk";
 import toast from "react-hot-toast";
 import { authFetch } from "@/lib/authFetch";
 import PageHeader from "@/components/PageHeader";
@@ -178,19 +179,21 @@ function EmptyChart() {
 }
 
 function DoughnutMetric({ values }) {
+  const ink = useChartInk();
   const entries = Object.entries(values || {}).filter(([, value]) => value > 0);
   if (!entries.length) return <EmptyChart />;
   return (
     <div className="h-[250px]">
       <Doughnut
         data={{ labels: entries.map(([key]) => key), datasets: [{ data: entries.map(([, value]) => value), backgroundColor: colors, borderWidth: 3, borderColor: "#fff" }] }}
-        options={{ maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom" } } }}
+        options={{ maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom", labels: { color: ink } } } }}
       />
     </div>
   );
 }
 
 function BarMetric({ labels, datasets, horizontal = false, stacked = false }) {
+  const ink = useChartInk();
   if (!labels?.length || !datasets?.some((set) => set.data.some((value) => value > 0))) return <EmptyChart />;
   return (
     <div className="h-[270px]">
@@ -200,10 +203,10 @@ function BarMetric({ labels, datasets, horizontal = false, stacked = false }) {
           indexAxis: horizontal ? "y" : "x",
           maintainAspectRatio: false,
           responsive: true,
-          plugins: { legend: { position: "bottom" } },
+          plugins: { legend: { position: "bottom", labels: { color: ink } } },
           scales: {
-            x: { beginAtZero: true, stacked, grid: { color: "rgba(148,163,184,.16)" }, ticks: { precision: 0 } },
-            y: { beginAtZero: true, stacked, grid: { color: "rgba(148,163,184,.16)" }, ticks: { precision: 0 } },
+            x: { beginAtZero: true, stacked, grid: { color: "rgba(148,163,184,.16)" }, ticks: { precision: 0, color: ink } },
+            y: { beginAtZero: true, stacked, grid: { color: "rgba(148,163,184,.16)" }, ticks: { precision: 0, color: ink } },
           },
         }}
       />
@@ -212,13 +215,14 @@ function BarMetric({ labels, datasets, horizontal = false, stacked = false }) {
 }
 
 function TrendChart({ values }) {
+  const ink = useChartInk();
   const entries = Object.entries(values || {}).sort(([a], [b]) => a.localeCompare(b));
   if (!entries.length) return <EmptyChart />;
   return (
     <div className="h-[270px]">
       <Line
         data={{ labels: entries.map(([label]) => label), datasets: [{ label: "Completed", data: entries.map(([, value]) => value), borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,.14)", fill: true, tension: 0.35 }] }}
-        options={{ maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }}
+        options={{ maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: ink } }, y: { beginAtZero: true, ticks: { precision: 0, color: ink } } } }}
       />
     </div>
   );

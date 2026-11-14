@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, BellRing, CalendarClock, CalendarDays, ClipboardList, History, PhoneCall, RefreshCw, UsersRound } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import CrmTooltip from "@/components/CrmTooltip";
 import BrandLoader from "@/components/BrandLoader";
 import DashboardCharts from "@/components/dashboard/DashboardCharts";
 import DashboardCallingOverview from "../DashboardCallingOverview";
@@ -56,7 +57,11 @@ export default function SalesDashboard() {
   const greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
   const itemClass = "block rounded-lg border border-gray-200 bg-white p-3 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800";
   return <div className="space-y-6 p-0 sm:p-6">
-    <PageHeader eyebrow="Sales workspace" title={<><span className="text-blue-700">{greeting},</span> <span className="text-emerald-700">{data?.current_user.name || "User"}</span></>} description="Your assigned tasks, leads, follow-ups, meetings and reminders." icon={ClipboardList} actions={<button type="button" onClick={load} title="Refresh dashboard" aria-label="Refresh dashboard" className="rounded-lg border bg-white p-2 text-blue-700 hover:bg-blue-50"><RefreshCw size={18} /></button>} />
+    <PageHeader eyebrow="Sales workspace" title={<><span className="text-blue-700">{greeting},</span> <span className="text-emerald-700">{data?.current_user.name || "User"}</span></>} description="Your assigned tasks, leads, follow-ups, meetings and reminders." icon={ClipboardList} actions={
+      <CrmTooltip content="Refresh dashboard" side="bottom" asChild>
+        <button type="button" onClick={load} aria-label="Refresh dashboard" className="rounded-lg border bg-white p-2 text-blue-700 hover:bg-blue-50"><RefreshCw size={18} /></button>
+      </CrmTooltip>
+    } />
     {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{CARDS.map(([key, label, Icon, tone, href]) => <Link href={href} key={key} className="glass-card flex min-h-[104px] min-w-0 items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md"><span className={`shrink-0 rounded-xl p-3 ${TONES[tone]}`}><Icon size={21} /></span><div className="min-w-0"><p className="text-xs text-gray-500">{label}</p><p className="text-[26px] font-semibold leading-tight">{data?.metrics[key] || 0}</p></div></Link>)}</div>
     <DashboardCharts data={data} mode="sales" />

@@ -14,6 +14,7 @@ import KycSection from "./kyc/KycSection";
 import DocumentCard from "./documents/DocumentCard";
 import ParsedDataModal from "./modals/ParsedDataModal";
 import PageHeader from "@/components/PageHeader";
+import CrmTooltip from "@/components/CrmTooltip";
 import BrandLoader from "@/components/BrandLoader";
 import { FolderOpen } from "lucide-react";
 
@@ -377,13 +378,14 @@ export default function ClientDetails() {
       {previewUrl && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50" onClick={() => setPreviewUrl(null)}>
           <div className="bg-white p-4 rounded-lg w-[80%] h-[80%] relative" onClick={(event) => event.stopPropagation()}>
-            <button
+            <CrmTooltip content="Close preview" asChild><button
               className="absolute top-3 right-5 z-20 rounded bg-white/90 px-2 text-2xl text-gray-500 font-bold cursor-pointer hover:text-red-500 transition"
               onClick={() => setPreviewUrl(null)}
-              title="Close"
+              type="button"
+              aria-label="Close preview"
             >
               x
-            </button>
+            </button></CrmTooltip>
             <div className="relative h-full w-full">
               <Image
                 src={previewUrl}

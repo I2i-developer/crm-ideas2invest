@@ -1,5 +1,7 @@
 "use client";
 
+import CrmTooltip from "@/components/CrmTooltip";
+
 import { useEffect, useMemo, useState } from "react";
 import { ShieldQuestion, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -158,8 +160,7 @@ export default function RiskProfilingPage() {
 
           <div className="flex flex-wrap gap-2">
             {questions.map((question, index) => (
-              <button
-                key={question.id}
+              <CrmTooltip key={question.id} content={`Question ${index + 1}`} asChild><button
                 type="button"
                 onClick={() => setActiveQuestionIndex(index)}
                 className={`h-9 min-w-9 rounded-full border text-sm font-semibold ${
@@ -169,10 +170,11 @@ export default function RiskProfilingPage() {
                       ? "border-green-200 bg-green-50 text-green-700"
                       : "border-gray-200 bg-white text-gray-500"
                 }`}
-                title={`Question ${index + 1}`}
+                aria-label={`Question ${index + 1}`}
+                aria-current={index === activeQuestionIndex ? "step" : undefined}
               >
                 {index + 1}
-              </button>
+              </button></CrmTooltip>
             ))}
           </div>
 

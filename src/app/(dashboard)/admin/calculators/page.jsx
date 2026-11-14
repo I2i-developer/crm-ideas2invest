@@ -26,6 +26,7 @@ import {
   Tooltip,
 } from "chart.js";
 import { Bar as BarChart, Doughnut, Line } from "react-chartjs-2";
+import useChartInk from "@/lib/useChartInk";
 import FormInput from "../clients/components/FormInput";
 import PageHeader from "@/components/PageHeader";
 
@@ -697,6 +698,7 @@ function ChartPanel({ title, subtitle, children }) {
 }
 
 function ProjectionChart({ points, chartRef }) {
+  const ink = useChartInk("#64748b");
   const values = points.map((point) => Math.max(0, number(point.value)));
   const hasData = values.some((value) => value > 0);
 
@@ -740,12 +742,12 @@ function ProjectionChart({ points, chartRef }) {
           },
           scales: {
             x: {
-              ticks: { color: "#64748b", maxTicksLimit: 9 },
+              ticks: { color: ink, maxTicksLimit: 9 },
               grid: { display: false },
             },
             y: {
               ticks: {
-                color: "#64748b",
+                color: ink,
                 callback: (value) => chartCurrency(value),
               },
               grid: { color: "rgba(148, 163, 184, 0.18)" },
@@ -758,6 +760,7 @@ function ProjectionChart({ points, chartRef }) {
 }
 
 function BreakdownChart({ result, chartRef }) {
+  const ink = useChartInk();
   const entries = result.chart.filter((item) => number(item.value) > 0);
 
   if (!entries.length) {
@@ -790,7 +793,7 @@ function BreakdownChart({ result, chartRef }) {
                 position: "bottom",
                 labels: {
                   boxWidth: 10,
-                  color: "#475569",
+                  color: ink,
                   font: { size: 12, weight: 600 },
                 },
               },
@@ -813,6 +816,7 @@ function BreakdownChart({ result, chartRef }) {
 }
 
 function ScenarioChart({ rows, chartRef }) {
+  const ink = useChartInk("#64748b");
   const values = rows.map((row) => Math.max(0, number(row.value)));
   const hasData = values.some((value) => value > 0);
 
@@ -850,12 +854,12 @@ function ScenarioChart({ rows, chartRef }) {
             },
             scales: {
               x: {
-                ticks: { color: "#64748b", font: { weight: 600 } },
+                ticks: { color: ink, font: { weight: 600 } },
                 grid: { display: false },
               },
               y: {
                 ticks: {
-                  color: "#64748b",
+                  color: ink,
                   callback: (value) => chartCurrency(value),
                 },
                 grid: { color: "rgba(148, 163, 184, 0.18)" },

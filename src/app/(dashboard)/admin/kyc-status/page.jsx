@@ -25,6 +25,7 @@ import FormInput from "../clients/components/FormInput";
 import FormSelect from "../clients/components/FormSelect";
 import { formatDateTimeDDMonYYYY } from "@/lib/dateFormat";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import CrmTooltip from "@/components/CrmTooltip";
 
 const KYC_STATUSES = ["Not Checked", "KYC Validated", "KYC Registered", "KYC On-Hold", "KYC Rejected"];
 const STATUS_OPTIONS = KYC_STATUSES.map((status) => ({ value: status, label: status }));
@@ -454,15 +455,15 @@ export default function KycStatusPage() {
                       </td>
                       <td className="px-4 py-3">
                         {record.normalized_pan ? (
-                          <button
+                          <CrmTooltip content="Copy PAN" asChild><button
                             type="button"
                             onClick={() => copyPan(record.normalized_pan)}
                             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-sm font-semibold text-slate-800 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:border-blue-400/50 dark:hover:bg-blue-500/15 dark:hover:text-blue-200"
-                            title="Copy PAN"
+                            aria-label={`Copy PAN ${record.normalized_pan}`}
                           >
                             {record.normalized_pan}
                             <Clipboard size={14} />
-                          </button>
+                          </button></CrmTooltip>
                         ) : (
                           <span className="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700 dark:border-amber-300/40 dark:bg-amber-400/15 dark:text-amber-100">
                             PAN Pending

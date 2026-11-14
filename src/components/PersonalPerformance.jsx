@@ -3,14 +3,47 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BarChart3, ClipboardCheck, Clock3, ListTodo, PhoneCall, RefreshCw } from "lucide-react";
-import { Bar } from "react-chartjs-2";
-import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from "chart.js";
+import { Bar, Doughnut } from "react-chartjs-2";
+import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from "chart.js";
 import PageHeader from "@/components/PageHeader";
 import { authFetch } from "@/lib/authFetch";
 
-ChartJS.register(BarElement, CategoryScale, Legend, LinearScale, Tooltip);
+ChartJS.register(ArcElement, BarElement, CategoryScale, Legend, LinearScale, Tooltip);
 const dayLabel = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const dateLabel = (date) => dayLabel.format(new Date(date));
+
+function Breakdown({ title, period, unit, items, empty }) {
+  const total = items.reduce((sum, [, count]) => sum + count, 0);
+  return <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h3 className="font-semibold text-slate-950">{title}</h3>
+      <span className="text-xs text-slate-500">{period}</span>
+    </div>
+    {total > 0 ? (
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-4">
+        <div className="relative mx-auto h-28 w-full max-w-32">
+          <Doughnut aria-hidden="true" data={{
+            labels: items.map(([label]) => label),
+            datasets: [{ data: items.map(([, count]) => count), backgroundColor: items.map(([, , color]) => color), borderWidth: 0 }],
+          }} options={{ responsive: true, maintainAspectRatio: false, cutout: "78%", animation: false, plugins: { legend: { display: false } } }} />
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
+            <span className="text-lg font-semibold tabular-nums text-slate-950">{total.toLocaleString("en-IN")}</span>
+            <span className="text-xs text-slate-500">{unit}</span>
+          </div>
+        </div>
+        <dl className="min-w-0 space-y-2.5 text-sm">
+          {items.map(([label, count, color]) => <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <dt className="min-w-0 break-words text-slate-600">
+              <span className="mr-1.5 inline-block size-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd className="font-semibold tabular-nums text-slate-950">{count.toLocaleString("en-IN")}</dd>
+          </div>)}
+        </dl>
+      </div>
+    ) : <p className="mt-4 flex min-h-28 items-center justify-center rounded-lg border border-dashed border-slate-200 px-3 text-center text-sm text-slate-500">{empty}</p>}
+  </section>;
+}
 
 function Stats({ items }) {
   return <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -64,7 +97,7 @@ export default function PersonalPerformance() {
   const grid = dark ? "#334155" : "#e2e8f0";
 
   return <div className="space-y-5">
-    <PageHeader title="My Performance" eyebrow="Personal activity" icon={BarChart3} compact />
+    <PageHeader title="Self Performance" eyebrow="Personal activity" icon={BarChart3} compact />
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Activity period">
         {[7, 30, 90].map((period) => <button key={period} type="button" aria-pressed={days === period}
@@ -81,6 +114,21 @@ export default function PersonalPerformance() {
       <button type="button" onClick={() => setAttempt(attempt + 1)} className="inline-flex items-center gap-2 rounded-lg border border-current px-3 py-2"><RefreshCw size={15} />Retry</button>
     </div>}
     {data && <>
+      <section aria-labelledby="performance-breakdown" className="space-y-3">
+        <h2 id="performance-breakdown" className="inline-flex items-center gap-2 font-semibold text-slate-950"><BarChart3 size={18} />Performance breakdown</h2>
+        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+          <Breakdown title="Open task workload" period="Current" unit="tasks" empty="No open assigned tasks."
+            items={[["Not overdue", data.open - data.overdue, "#2563eb"], ["Overdue", data.overdue, "#e11d48"]]} />
+          <Breakdown title="Completion timeliness" period="Selected period" unit="tasks" empty="No completed tasks with a due date in this period."
+            items={[["On time", data.onTime, "#0d9488"], ["Late", data.withDueDate - data.onTime, "#d97706"]]} />
+          <Breakdown title="EOD report status" period="Selected period" unit="reports" empty="No EOD reports in this period."
+            items={[["Draft", data.drafts, "#64748b"], ["Awaiting review", data.submitted - data.reviewed, "#2563eb"], ["Reviewed", data.reviewed, "#0d9488"]]} />
+          {sales ? <Breakdown title="Call outcomes" period="Selected period" unit="calls" empty="No calls in this period."
+            items={[["Connected", data.connected, "#0d9488"], ["Not connected", data.dialed - data.connected, "#d97706"]]} />
+            : <Breakdown title="Work tracker progress" period="Selected period" unit="entries" empty="No work tracker entries in this period."
+              items={[["Done", data.trackedDone, "#0d9488"], ["Not done", data.tracked - data.trackedDone, "#64748b"]]} />}
+        </div>
+      </section>
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="inline-flex items-center gap-2 font-semibold text-slate-950"><ListTodo size={18} />Assigned tasks</h2>
@@ -110,7 +158,7 @@ export default function PersonalPerformance() {
           ["Connect rate", data.dialed ? `${Math.round(data.connected / data.dialed * 100)}%` : "N/A"],
           ["Calls that scheduled meetings", data.meetings]] : [["Work entries", data.tracked, "Entries you created"], ["Marked done", data.trackedDone]]} />
       </section>
-      <section className="space-y-3 border-t border-slate-200 pt-4">
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-semibold text-slate-950">Daily activity</h2>
         {data.trend.some((day) => series.some(([, key]) => day[key])) ? <>
           <div className="relative h-56 min-w-0 sm:h-64">

@@ -659,6 +659,7 @@
 :global(.dark) .listHeader p,
 :global(.dark) .filterLabel,
 :global(.dark) .taskNumber,
+:global(.dark) .iconBtn,
 :global(.dark) .empty {
   color: #cbd5e1;
 }
@@ -793,3 +794,5 @@
   background: linear-gradient(90deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
   background-size: 200% 100%;
 }
+
+:global(.dark) :is(.eyebrow, .taskTitle a:hover) { color: #93c5fd; }

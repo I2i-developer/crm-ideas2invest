@@ -7,8 +7,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { authFetch } from "@/lib/authFetch";
 import { CalendarClock, Copy, Check, ClipboardList, PauseCircle, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
-import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
+import CrmTooltip from "@/components/CrmTooltip";
 import DocumentViewer from "../../components/documents/DocumentViewer";
 import PageHeader from "@/components/PageHeader";
 import BrandLoader from "@/components/BrandLoader";
@@ -201,10 +200,10 @@ export default function CompleteClientInfo() {
         </p>
       </div>
 
-      <button
+      <CrmTooltip content={copiedKey === key ? "Copied" : `Copy ${label}`} asChild><button
+        type="button"
         onClick={() => copyValue(displayValue, key)}
-        data-tooltip-id="copy-tooltip"
-        data-tooltip-content={copiedKey === key ? "" : "Copy"}
+        aria-label={`Copy ${label}`}
         className="cursor-pointer"
         >
         {copiedKey === key ? (
@@ -215,15 +214,7 @@ export default function CompleteClientInfo() {
             className="text-blue-600 transition-transform duration-300 hover:scale-110"
             />
         )}
-        </button>
-
-        <Tooltip id="copy-tooltip" place="top" delayShow={200}  delayHide={200}
-            style={{
-                fontSize: "13px",
-                padding: "2px 8px",
-                borderRadius: "10px"
-            }} 
-        />
+        </button></CrmTooltip>
     </div>
     );
   };

@@ -105,3 +105,8 @@
   margin-top: 6px;
   display: block;
 }
+
+:global(.dark) .container { background: #1e293b; border-color: #475569; }
+:global(.dark) :is(.title, .action) { color: #f8fafc; }
+:global(.dark) :is(.performer, .details, .time, .empty) { color: #cbd5e1; }
+:global(.dark) .details span { background: #334155; }

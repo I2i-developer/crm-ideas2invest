@@ -1409,8 +1409,18 @@
 }
 
 :global(.dark) .link,
+:global(.dark) .eyebrow,
+:global(.dark) .tabs button:hover,
+:global(.dark) .tabs .activeTab,
+:global(.dark) .name:hover,
 :global(.dark) .contactBand a {
   color: #93c5fd;
+}
+
+:global(.dark) .addressButton:hover:not(:disabled),
+:global(.dark) .sourceIcon,
+:global(.dark) .sourceModes button[aria-pressed="true"] {
+  color: #67e8f9;
 }
 
 :global(.dark) .copyAction {

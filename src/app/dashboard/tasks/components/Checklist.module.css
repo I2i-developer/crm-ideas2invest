@@ -145,3 +145,11 @@
   color: #ef4444;
   background: #fee2e2;
 }
+
+:global(.dark) .container { background: #1e293b; border-color: #475569; }
+:global(.dark) .item { background: #0f172a; }
+:global(.dark) .item:hover { background: #263449; }
+:global(.dark) :is(.title, .itemText) { color: #f8fafc; }
+:global(.dark) .progress { color: #e2e8f0; background: #334155; }
+:global(.dark) :is(.empty, .deleteBtn, .item.completed .itemText) { color: #cbd5e1; }
+:global(.dark) .deleteBtn:hover { color: #fecdd3; background: #4c1626; }

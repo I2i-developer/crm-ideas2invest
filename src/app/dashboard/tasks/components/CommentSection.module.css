@@ -130,3 +130,8 @@
   color: #475569;
   line-height: 1.6;
 }
+
+:global(.dark) .container { background: #1e293b; border-color: #475569; }
+:global(.dark) .commentCard { background: #0f172a; border-color: #475569; }
+:global(.dark) :is(.title, .userName) { color: #f8fafc; }
+:global(.dark) :is(.commentText, .commentDate, .empty) { color: #cbd5e1; }

@@ -311,3 +311,5 @@
 :global(.dark) .cancelBtn:hover {
   background: rgba(71, 85, 105, 0.78);
 }
+
+:global(.dark) .error { color: #fda4af; }
