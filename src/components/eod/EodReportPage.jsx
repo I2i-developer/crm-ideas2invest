@@ -90,7 +90,7 @@ export default function EodReportPage({ workspace = "operations" }) {
           setCallingPrefill(calling);
           todayReport = calling.existing_report;
         }
-        if (todayReport) {
+        if (todayReport && (calling || todayReport.status === "Draft")) {
           setForm({
             report_date: todayReport.report_date || data.today,
             completed_work: combineEodWork(todayReport),
@@ -148,6 +148,7 @@ export default function EodReportPage({ workspace = "operations" }) {
 
   async function submitReport(event, statusOverride = null) {
     event.preventDefault();
+    if (saving) return;
     if (!form.completed_work.trim()) {
       toast.error("Work summary is required");
       return;
@@ -170,7 +171,7 @@ export default function EodReportPage({ workspace = "operations" }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to save EOD report");
       toast.success(payload.status === "Draft" ? "EOD draft saved" : "EOD report submitted");
-      if (isEditing) resetForm();
+      if (isEditing || payload.status === "Submitted") resetForm();
       await loadReports();
     } catch (error) {
       toast.error(error.message);

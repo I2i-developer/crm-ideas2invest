@@ -21,13 +21,11 @@ import {
   ClipboardList,
   Clock3,
   Copy,
-  FileText,
   FolderOpen,
   History,
   Loader2,
   MapPin,
   MessageCircle,
-  MessageSquarePlus,
   Pencil,
   Phone,
   PhoneCall,
@@ -49,7 +47,7 @@ import SalesInsights from "./SalesInsights";
 import FormInput from "@/app/(dashboard)/admin/clients/components/FormInput";
 import FormSelect from "@/app/(dashboard)/admin/clients/components/FormSelect";
 import {
-  SELECTABLE_SALES_STATUSES,
+  SALES_BUCKETS,
   SALES_PAGE_SIZE,
   CALL_STATUSES,
   FOLLOWUP_STATUSES,
@@ -162,7 +160,7 @@ function Status({ value }) {
   return <span className={`${styles.status} ${tone}`}>{value}</span>;
 }
 
-function Dialog({ title, onClose, wide = false, children }) {
+function Dialog({ title, onClose, wide = false, blurred = false, headerActions, footer, children }) {
   const viewer = useContext(SalesViewer);
   const ref = useRef(null);
   const closeRef = useRef(onClose);
@@ -206,7 +204,7 @@ function Dialog({ title, onClose, wide = false, children }) {
   }, []);
   return createPortal(
     <div
-      className={styles.backdrop}
+      className={`${styles.backdrop} ${blurred ? styles.leadBackdrop : ""}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -224,6 +222,8 @@ function Dialog({ title, onClose, wide = false, children }) {
             <h2>{title}</h2>
             <p className={styles.dialogStamp}>Confidential · {viewer}</p>
           </div>
+          <div className={styles.dialogHeaderActions}>
+          {headerActions}
           <button
             className={styles.iconButton}
             type="button"
@@ -232,8 +232,10 @@ function Dialog({ title, onClose, wide = false, children }) {
           >
             <X size={19} />
           </button>
+          </div>
         </header>
         <div className={styles.dialogBody}>{children}</div>
+        {footer && <footer className={styles.dialogFooter}>{footer}</footer>}
       </section>
     </div>,
     document.body,
@@ -372,6 +374,7 @@ export default function SalesWorkspace() {
   const [filters, setFilters] = useState({
     search: "",
     status: "",
+    bucket: "new",
     owner: "",
     due: "",
     archived: "",
@@ -395,6 +398,8 @@ export default function SalesWorkspace() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [activityKind, setActivityKind] = useState(null);
+  const activityState = useRef({ dirty: false, saving: false });
+  const nextQueueLead = useRef(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [eodDate, setEodDate] = useState(istDate());
   const [eod, setEod] = useState([]);
@@ -418,6 +423,11 @@ export default function SalesWorkspace() {
   const requestSeq = useRef(0);
   const detailSeq = useRef(0);
   const admin = queue.role === "admin";
+  const activeBucket = SALES_BUCKETS.find((bucket) => bucket.id === filters.bucket) || SALES_BUCKETS[0];
+  const currentLeadIndex = queue.leads.findIndex((lead) => lead.id === leadId);
+  const nextQueueLeadId = currentLeadIndex >= 0
+    ? queue.leads[currentLeadIndex + 1]?.id
+    : queue.leads.some((lead) => lead.id === nextQueueLead.current) ? nextQueueLead.current : null;
   const ownerOptions = queue.users.map((u) => ({ value: u.id, label: u.name }));
   const selectedSource = sources.find((source) => source.id === filters.source);
   const sourceOptions = sources.map((source) => ({
@@ -537,6 +547,7 @@ export default function SalesWorkspace() {
       setFilters({
         search: "",
         status: "",
+        bucket: "all",
         owner: "",
         due: "",
         archived: "",
@@ -568,7 +579,11 @@ export default function SalesWorkspace() {
     setViewedAt(fmt(new Date()));
     const p = new URLSearchParams(window.location.search);
     if (VIEWS.some((v) => v.id === p.get("view"))) setView(p.get("view"));
-    if (p.get("lead")) setLeadId(p.get("lead"));
+    if (p.get("lead")) {
+      setLeadId(p.get("lead"));
+      setActivityKind("call");
+      setFilters((f) => ({ ...f, bucket: "all" }));
+    }
     if (p.get("source")) setFilters((f) => ({ ...f, source: p.get("source") }));
   }, []);
 
@@ -592,18 +607,12 @@ export default function SalesWorkspace() {
   }, [revision]);
 
   useEffect(() => {
-    const refreshOnFocus = () => {
-      setRevision((v) => v + 1);
-      setViewedAt(fmt(new Date()));
-    };
     const preventSave = (e) => {
       if ((e.ctrlKey || e.metaKey) && ["p", "s"].includes(e.key.toLowerCase()))
         e.preventDefault();
     };
-    window.addEventListener("focus", refreshOnFocus);
     window.addEventListener("keydown", preventSave);
     return () => {
-      window.removeEventListener("focus", refreshOnFocus);
       window.removeEventListener("keydown", preventSave);
     };
   }, []);
@@ -616,7 +625,10 @@ export default function SalesWorkspace() {
       try {
         const p = new URLSearchParams({ ...filters, page: String(page) });
         const data = await api(`?${p}`);
-        if (seq === requestSeq.current) setQueue(data);
+        if (seq === requestSeq.current) {
+          setQueue(data);
+          if (!data.leads.length && page > 1) setPage(Math.max(1, Math.ceil(data.total / SALES_PAGE_SIZE)));
+        }
       } catch (e) {
         if (seq === requestSeq.current) setError(e.message);
       } finally {
@@ -726,7 +738,7 @@ export default function SalesWorkspace() {
     setPage(1);
     setCallPage(1);
     setFollowupPage(1);
-    setFilters((f) => ({ ...f, [key]: value }));
+    setFilters((f) => ({ ...f, [key]: value, ...(key === "bucket" ? { status: "", due: "", archived: "" } : {}) }));
   }
   function changeSource(id) {
     setFollowupActor("");
@@ -737,19 +749,39 @@ export default function SalesWorkspace() {
     setLoading(true);
     setEod([]);
     setFollowups({ followups: [], total: 0 });
-    changeFilter("source", id);
+    setSelectedIds([]);
+    setPage(1);
+    setFollowupPage(1);
+    setFilters((f) => ({ ...f, source: id, bucket: "new", status: "", search: "", due: "", archived: "" }));
     const url = new URL(window.location.href);
     if (id) url.searchParams.set("source", id);
     else url.searchParams.delete("source");
     window.history.replaceState(null, "", url);
   }
+  function leaveActivity() {
+    if (activityState.current.saving) {
+      toast.error("Please wait for the activity to finish saving");
+      return false;
+    }
+    if (activityState.current.dirty && !window.confirm("Discard the unsaved activity?")) return false;
+    activityState.current = { dirty: false, saving: false };
+    return true;
+  }
+  function chooseActivity(kind) {
+    if (kind === activityKind) return;
+    if (leaveActivity()) setActivityKind(kind);
+  }
   function openLead(id) {
+    if (!leaveActivity()) return;
+    const index = queue.leads.findIndex((lead) => lead.id === id);
+    nextQueueLead.current = index >= 0 ? queue.leads[index + 1]?.id || null : null;
     setDetail(null);
     setLeadId(id);
     setDetailPage(1);
-    setActivityKind(null);
+    setActivityKind("call");
   }
   function closeLead() {
+    if (!leaveActivity()) return;
     detailSeq.current++;
     setLeadId(null);
     setDetail(null);
@@ -835,7 +867,7 @@ export default function SalesWorkspace() {
     revision,
   ]);
   const activeFilters = Object.entries(filters).filter(
-    ([key, value]) => key !== "source" && value,
+    ([key, value]) => !["source", "bucket"].includes(key) && value,
   ).length;
   useEffect(() => {
     if (view !== "calls") return;
@@ -1063,6 +1095,14 @@ export default function SalesWorkspace() {
           <>
             {view === "leads" && (
               <>
+                <nav className={styles.leadBuckets} aria-label="Lead buckets">
+                  {SALES_BUCKETS.map((bucket) => (
+                    <button key={bucket.id} type="button" aria-pressed={filters.bucket === bucket.id}
+                      onClick={() => changeFilter("bucket", bucket.id)}>
+                      {bucket.label}
+                    </button>
+                  ))}
+                </nav>
                 <div className={styles.filters}>
                   <div className={styles.search}>
                     <Search size={17} />
@@ -1076,9 +1116,9 @@ export default function SalesWorkspace() {
                   <FormSelect
                     name="sales_status"
                     value={filters.status}
-                    options={SELECTABLE_SALES_STATUSES}
+                    options={activeBucket.statuses}
                     includeAll
-                    allLabel="All statuses"
+                    allLabel={`All ${activeBucket.label.toLowerCase()}`}
                     onValueChange={(v) => changeFilter("status", v)}
                   />
                   {admin && (
@@ -1127,6 +1167,7 @@ export default function SalesWorkspace() {
                         setFilters((f) => ({
                           search: "",
                           status: "",
+                          bucket: f.bucket,
                           owner: "",
                           due: "",
                           archived: "",
@@ -1238,7 +1279,18 @@ export default function SalesWorkspace() {
                         <article
                           key={lead.id}
                           data-lead-id={lead.id}
-                          tabIndex={-1}
+                          tabIndex={0}
+                          aria-label={`Lead: ${lead.name}`}
+                          onClick={(event) => {
+                            if (event.target.closest("button, a, input, select, textarea, label, [role='button']")) return;
+                            if (window.getSelection()?.toString()) return;
+                            openLead(lead.id);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget || !["Enter", " "].includes(event.key)) return;
+                            event.preventDefault();
+                            openLead(lead.id);
+                          }}
                           className={`${styles.leadRow} ${highlightLeadId === lead.id ? styles.highlightedLead : ""}`}
                         >
                           <div className={styles.leadIdentity}>
@@ -1326,18 +1378,6 @@ export default function SalesWorkspace() {
                           </div>
                           <div className={styles.rowActions}>
                             <TipButton
-                              className={`${styles.iconButton} ${styles.callAction}`}
-                              tooltip="Log a call"
-                              aria-label={`Log a call for ${lead.name}`}
-                              disabled={Boolean(lead.archived_at)}
-                              onClick={() => {
-                                openLead(lead.id);
-                                setActivityKind("call");
-                              }}
-                            >
-                              <PhoneCall size={17} />
-                            </TipButton>
-                            <TipButton
                               className={`${styles.iconButton} ${styles.openAction}`}
                               onClick={() => openLead(lead.id)}
                               tooltip="Open lead"
@@ -1386,11 +1426,11 @@ export default function SalesWorkspace() {
                 ) : (
                   <div className={styles.empty}>
                     <PhoneCall size={28} />
-                    <h3>No leads found</h3>
+                    <h3>No matching {activeBucket.label.toLowerCase()}</h3>
                     <p>
-                      {admin
-                        ? "Add a lead or import a calling sheet."
-                        : "Your assigned leads will appear here."}
+                      {activeBucket.id === "new"
+                        ? "No fresh leads match this view. Check another bucket or select a different source."
+                        : "Try another bucket, source, or filter."}
                     </p>
                   </div>
                 )}
@@ -1708,7 +1748,33 @@ export default function SalesWorkspace() {
           <Dialog
             title={detail?.lead.name || "Lead details"}
             wide
+            blurred
             onClose={closeLead}
+            headerActions={detail && !detail.lead.archived_at && (
+              <TipButton type="button" className={`${styles.iconButton} ${styles.bookmarkAction}`}
+                tooltip={progress?.bookmark?.id === detail.lead.id ? "Remove bookmark" : "Bookmark lead"}
+                aria-label={progress?.bookmark?.id === detail.lead.id ? "Remove bookmark" : "Bookmark lead"}
+                aria-pressed={progress?.bookmark?.id === detail.lead.id}
+                disabled={bookmarkBusy} onClick={() => bookmarkLead(detail.lead)}>
+                {progress?.bookmark?.id === detail.lead.id ? <BookmarkCheck size={17} /> : <Bookmark size={17} />}
+              </TipButton>
+            )}
+            footer={detail && (
+              <div className={styles.leadActions}>
+                {admin && (
+                  <button type="button" className={styles.secondary} onClick={() => setContactOpen(true)}>
+                    <UserRound size={16} />Manage lead
+                  </button>
+                )}
+                <button type="button" className={styles.nextLead}
+                  disabled={detailLoading || !nextQueueLeadId}
+                  onClick={() => {
+                    if (nextQueueLeadId) openLead(nextQueueLeadId);
+                  }}>
+                  Next lead <ChevronRight size={15} />
+                </button>
+              </div>
+            )}
           >
             {detailLoading ? (
               <div className={styles.empty}>
@@ -1764,89 +1830,14 @@ export default function SalesWorkspace() {
                     onSaved={addressSaved}
                   />
                 </div>
-                <div className={styles.actions}>
-                  {!detail.lead.archived_at &&
-                    (!progress?.bookmark ||
-                      progress.bookmark.id === detail.lead.id) && (
-                      <button
-                        className={`${styles.secondary} ${styles.bookmarkAction}`}
-                        disabled={bookmarkBusy}
-                        onClick={() => bookmarkLead(detail.lead)}
-                      >
-                        {progress?.bookmark?.id === detail.lead.id ? (
-                          <BookmarkCheck size={16} />
-                        ) : (
-                          <Bookmark size={16} />
-                        )}
-                        {progress?.bookmark?.id === detail.lead.id
-                          ? "Remove bookmark"
-                          : "Bookmark lead"}
-                      </button>
-                    )}
-                  {queue.leads.findIndex((l) => l.id === detail.lead.id) >= 0 &&
-                    queue.leads.findIndex((l) => l.id === detail.lead.id) <
-                      queue.leads.length - 1 && (
-                      <button
-                        className={styles.secondary}
-                        onClick={() =>
-                          openLead(
-                            queue.leads[
-                              queue.leads.findIndex(
-                                (l) => l.id === detail.lead.id,
-                              ) + 1
-                            ].id,
-                          )
-                        }
-                      >
-                        Next lead
-                        <ChevronRight size={15} />
-                      </button>
-                    )}
-                  {!detail.lead.archived_at && (
-                    <>
-                      <button
-                        className={styles.primary}
-                        disabled={["Do Not Call", "Converted"].includes(
-                          detail.lead.status,
-                        )}
-                        onClick={() => setActivityKind("call")}
-                      >
-                        <PhoneCall size={16} />
-                        Log call
-                      </button>
-                      <button
-                        className={styles.secondary}
-                        onClick={() => setActivityKind("note")}
-                      >
-                        <MessageSquarePlus size={16} />
-                        Add remark
-                      </button>
-                      <button
-                        className={styles.secondary}
-                        onClick={() => setActivityKind("schedule")}
-                      >
-                        <CalendarDays size={16} />
-                        Schedule meeting
-                      </button>
-                      <button
-                        className={styles.secondary}
-                        onClick={() => setActivityKind("complete")}
-                      >
-                        <FileText size={16} />
-                        Meeting completed
-                      </button>
-                    </>
-                  )}
-                  {admin && (
-                    <button
-                      className={styles.secondary}
-                      onClick={() => setContactOpen(true)}
-                    >
-                      <UserRound size={16} />
-                      Manage lead
-                    </button>
-                  )}
-                </div>
+                {activityKind && !detail.lead.archived_at &&
+                  !(activityKind === "call" && ["Do Not Call", "Converted"].includes(detail.lead.status)) && (
+                  <ActivityDialog key={`${detail.lead.id}:${activityKind}`} inline
+                    lead={detail.lead} preset={activityKind}
+                    stateRef={activityState}
+                    onClose={() => chooseActivity("call")}
+                    onSaved={() => { setActivityKind("call"); setDetailPage(1); refresh(); }} />
+                )}
                 {detail.followups.length > 0 && (
                   <section className={styles.detailSection}>
                     <h3>
@@ -1904,7 +1895,7 @@ export default function SalesWorkspace() {
                         {m.status === "Scheduled" && (
                           <button
                             className={styles.clear}
-                            onClick={() => setActivityKind("cancel")}
+                            onClick={() => chooseActivity("cancel")}
                           >
                             Cancel meeting
                           </button>
@@ -1965,18 +1956,6 @@ export default function SalesWorkspace() {
               </div>
             )}
           </Dialog>
-        )}
-        {detail && activityKind && (
-          <ActivityDialog
-            lead={detail.lead}
-            preset={activityKind}
-            onClose={() => setActivityKind(null)}
-            onSaved={() => {
-              setActivityKind(null);
-              setDetailPage(1);
-              refresh();
-            }}
-          />
         )}
         {detail && contactOpen && (
           <LeadForm
@@ -2170,7 +2149,15 @@ function LeadForm({
   );
 }
 
-function ActivityDialog({ lead, preset, onClose, onSaved }) {
+function ActivityFrame({ inline, title, children, onClose }) {
+  if (!inline) return <Dialog title={title} onClose={onClose}>{children}</Dialog>;
+  return <section className={styles.inlineActivity} aria-label={title}>
+    <h3 className={styles.inlineActivityTitle}>{title}</h3>
+    {children}
+  </section>;
+}
+
+function ActivityDialog({ lead, preset, onClose, onSaved, inline = false, stateRef }) {
   const [form, setForm] = useState({
     status:
       preset === "schedule"
@@ -2189,7 +2176,11 @@ function ActivityDialog({ lead, preset, onClose, onSaved }) {
   });
   const [saving, setSaving] = useState(false);
   const requestId = useRef(crypto.randomUUID());
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const initialForm = useRef(form);
+  const set = (k, v) => {
+    if (stateRef) stateRef.current.dirty = true;
+    setForm((f) => ({ ...f, [k]: v }));
+  };
   const noteOnly = preset === "note";
   const automatic = ["Call Busy", "Switched off"].includes(form.status);
   const suggested = suggestedFollowup(form.status, form.remark);
@@ -2197,6 +2188,7 @@ function ActivityDialog({ lead, preset, onClose, onSaved }) {
   async function save(e) {
     e.preventDefault();
     if (saving) return;
+    if (stateRef) stateRef.current.saving = true;
     setSaving(true);
     try {
       await api(`/${lead.id}/activities`, {
@@ -2215,15 +2207,17 @@ function ActivityDialog({ lead, preset, onClose, onSaved }) {
         },
       });
       toast.success(noteOnly ? "Remark added" : "Activity saved");
+      if (stateRef) stateRef.current = { dirty: false, saving: false };
       onSaved();
     } catch (e) {
       toast.error(e.message);
     } finally {
+      if (stateRef) stateRef.current.saving = false;
       setSaving(false);
     }
   }
   return (
-    <Dialog
+    <ActivityFrame inline={inline}
       title={
         noteOnly ? "Add remark" : preset === "call" ? "Log call" : form.status
       }
@@ -2232,10 +2226,10 @@ function ActivityDialog({ lead, preset, onClose, onSaved }) {
       }}
     >
       <form onSubmit={save} className={styles.form}>
-        <div className={styles.contactBand}>
+        {!inline && <div className={styles.contactBand}>
           <strong>{lead.name}</strong>
           <span>{lead.phone}</span>
-        </div>
+        </div>}
         {!noteOnly && preset === "call" && (
           <FormSelect
             label="Call status"
@@ -2343,7 +2337,12 @@ function ActivityDialog({ lead, preset, onClose, onSaved }) {
             type="button"
             className={styles.cancel}
             disabled={saving}
-            onClick={onClose}
+            onClick={() => {
+              if (inline && preset === "call") {
+                setForm(initialForm.current);
+                if (stateRef) stateRef.current.dirty = false;
+              } else onClose();
+            }}
           >
             Cancel
           </button>
@@ -2352,7 +2351,7 @@ function ActivityDialog({ lead, preset, onClose, onSaved }) {
           </button>
         </div>
       </form>
-    </Dialog>
+    </ActivityFrame>
   );
 }
 

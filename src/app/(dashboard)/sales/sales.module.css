@@ -488,6 +488,7 @@
 }
 
 .leadRow:hover {
+  cursor: pointer;
   background: var(--soft);
   box-shadow: inset 2px 0 var(--line);
 }
@@ -1079,6 +1080,11 @@
   z-index: 91;
 }
 
+.leadBackdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
 .dialog {
   --line: #dfe5eb;
   --surface: #fff;
@@ -1119,6 +1125,85 @@
 .dialogHeader>div {
   min-width: 0;
 }
+
+.dialogHeaderActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.leadActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.leadBuckets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 16px;
+}
+.leadBuckets button {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.leadBuckets button:hover { color: var(--ink); background: var(--soft); }
+.leadBuckets button[aria-pressed="true"] {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: white;
+}
+.leadBuckets button:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+
+.dialogFooter {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--line);
+  padding: 12px 20px;
+  background: var(--surface);
+  border-radius: 0 0 8px 8px;
+}
+
+.nextLead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #047857;
+  border-radius: 7px;
+  background: #047857;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nextLead:hover:not(:disabled) { background: #065f46; }
+.nextLead:disabled { opacity: .5; cursor: not-allowed; }
+.nextLead:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+:global(.dark) .nextLead { background: #065f46; border-color: #34d399; color: #ecfdf5; }
+:global(.dark) .nextLead:hover:not(:disabled) { background: #047857; }
+
+.inlineActivity {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+  margin-top: 16px;
+}
+
+.inlineActivityTitle { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
 
 .dialogBody {
   padding: 20px;

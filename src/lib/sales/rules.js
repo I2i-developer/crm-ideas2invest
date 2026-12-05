@@ -8,6 +8,23 @@ export const SALES_STATUSES = [
   "Meeting Schedule", "Meeting Completed", "Follow up after meeting",
   "Not Interested", "Wrong Number", "Do Not Call", "Converted", "Meeting Cancelled",
 ];
+export const SALES_BUCKETS = [
+  { id: "new", label: "New Leads", statuses: ["New"] },
+  { id: "retry", label: "Retry Calls", statuses: [...Array.from({ length: 6 }, (_, i) => `RNR-${i + 1}`), "Call Busy", "Switched off"] },
+  { id: "followups", label: "Follow-ups", statuses: ["Call back later", "Follow up", "Follow up after meeting"] },
+  { id: "meetings", label: "Meetings", statuses: ["Meeting Schedule", "Meeting Completed", "Meeting Cancelled"] },
+  { id: "closed", label: "Closed", statuses: ["Not Interested", "Wrong Number", "Do Not Call", "Converted"] },
+  { id: "all", label: "All Leads", statuses: SALES_STATUSES },
+];
+
+export function queueBucket(params) {
+  const id = params.get("bucket") || (params.get("status") ? "all" : "new");
+  const bucket = SALES_BUCKETS.find((item) => item.id === id);
+  if (!bucket) throw new Error("Choose a valid lead bucket");
+  const status = params.get("status");
+  if (status && !bucket.statuses.includes(status)) throw new Error("Status does not belong to this lead bucket");
+  return { ...bucket, statuses: status ? [status] : bucket.statuses };
+}
 export const CALL_STATUSES = ["RNR", ...SALES_STATUSES.filter((s) => !["New", "Meeting Cancelled", "Do Not Call"].includes(s) && !s.startsWith("RNR-"))];
 export const SELECTABLE_SALES_STATUSES = SALES_STATUSES.filter((s) => s !== "Do Not Call");
 export const CALL_METRICS = ["dialed", "connected", "interested", "non_interested", "meeting_scheduled"];
