@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CalendarDays, ClipboardList, FileText, ListChecks, PauseCircle } from "lucide-react";
 import { authFetch } from "@/lib/authFetch";
 import { supabase } from "@/lib/supabaseClient";
-import DashboardCharts from "@/components/dashboard/DashboardCharts";
+import DashboardCharts from "@/components/dashboard/LazyDashboardCharts";
 import PageHeader from "@/components/PageHeader";
 import { formatDateDDMonYYYY } from "@/lib/dateFormat";
 import BrandLoader from "@/components/BrandLoader";

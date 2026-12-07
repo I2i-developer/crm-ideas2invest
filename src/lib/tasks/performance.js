@@ -2,6 +2,16 @@ import { CRM_USER_ROLES } from "@/lib/auth/permissions";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export function groupTaskActivities(activities = []) {
+  const byTask = new Map();
+  for (const activity of activities) {
+    const items = byTask.get(activity.task_id) || [];
+    items.push(activity);
+    byTask.set(activity.task_id, items);
+  }
+  return byTask;
+}
+
 export const TASK_STATUS_GROUPS = {
   completed: new Set(["completed"]),
   cancelled: new Set(["cancelled", "canceled"]),
@@ -132,6 +142,7 @@ function dateKey(value) {
 }
 
 export function buildPerformanceReport({ tasks, assignments, activities, users, selfTasks, filters = {} }) {
+  const activityByTask = groupTaskActivities(activities);
   const now = new Date();
   const filteredAssignments = assignments.filter((assignment) => {
     if (filters.user_id && assignment.user_id !== filters.user_id) return false;
@@ -148,7 +159,7 @@ export function buildPerformanceReport({ tasks, assignments, activities, users, 
   }
 
   const lifecycleTasks = tasks.map((task) => ({
-    ...getTaskLifecycle(task, activities, now),
+    ...getTaskLifecycle(task, activityByTask.get(task.id) || [], now),
     assignments: assignmentsByTask.get(task.id) || [],
   }));
 

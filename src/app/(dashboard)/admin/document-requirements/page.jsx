@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeIndianRupee, FileCheck2, Plane, UserRound } from "lucide-react";
+import { BadgeIndianRupee, FileCheck2, Plane, ShieldCheck, UserRound } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 
 const TAX_STATUS_CARDS = [
@@ -26,6 +26,13 @@ const TAX_STATUS_CARDS = [
     icon: Plane,
     tone: "from-emerald-600 to-teal-800",
   },
+  {
+    slug: "bajaj-ace",
+    title: "Bajaj ACE",
+    description: "KYC documents, bank details, height, weight, and age.",
+    icon: ShieldCheck,
+    tone: "from-cyan-600 to-teal-800",
+  },
 ];
 
 export default function DocumentRequirementsIndexPage() {
@@ -34,11 +41,11 @@ export default function DocumentRequirementsIndexPage() {
       <PageHeader
         eyebrow="Onboarding readiness"
         title="Required Documents"
-        description="Select a tax status to view the dedicated document requirement page used by CRM onboarding and client uploads."
+        description="Client onboarding and product document requirements."
         icon={FileCheck2}
       />
 
-      <section className="grid gap-5 md:grid-cols-3">
+      <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {TAX_STATUS_CARDS.map((card) => {
           const Icon = card.icon;
           return (

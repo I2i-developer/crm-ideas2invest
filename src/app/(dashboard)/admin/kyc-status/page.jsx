@@ -18,7 +18,6 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import * as XLSX from "xlsx";
 import PageHeader from "@/components/PageHeader";
 import { authFetch } from "@/lib/authFetch";
 import FormInput from "../clients/components/FormInput";
@@ -97,6 +96,7 @@ export default function KycStatusPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [importSummary, setImportSummary] = useState(null);
   const [filters, setFilters] = useState({ search: "", status: "", legal_entity_type: "" });
   const [form, setForm] = useState(emptyForm);
@@ -269,7 +269,11 @@ export default function KycStatusPage() {
     await loadRecords(filters);
   }
 
-  function exportRecords() {
+  async function exportRecords() {
+    if (exporting) return;
+    setExporting(true);
+    try {
+    const XLSX = await import("xlsx");
     const rows = records.map((record) => ({
       "Client Name": record.client_name,
       "Legal Entity Type": record.legal_entity_type || record.client?.tax_status || "Individual",
@@ -285,6 +289,11 @@ export default function KycStatusPage() {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "KYC Status");
     XLSX.writeFile(workbook, `kyc-status-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch {
+      toast.error("Unable to prepare the export. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   }
 
   const cardData = summaryCards(summary);
@@ -373,9 +382,10 @@ export default function KycStatusPage() {
             <button
               type="button"
               onClick={exportRecords}
+              disabled={exporting}
               className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-500/20 dark:text-emerald-100 dark:hover:bg-emerald-500/30"
             >
-              <Download size={16} /> Export Sheet
+              <Download size={16} /> {exporting ? "Preparing..." : "Export Sheet"}
             </button>
           </div>
         </div>

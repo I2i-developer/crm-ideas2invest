@@ -20,12 +20,13 @@ export async function GET(request) {
     if (p.get("due") === "overdue") q = q.lte("next_due", new Date().toISOString());
     const search = String(p.get("search") || "").replace(/[^a-zA-Z0-9@+.\s-]/g, " ").trim().slice(0, 100);
     if (search) q = q.or(`name.ilike.%${search}%,phone.ilike.%${search}%,phone_search.ilike.%${search}%,email.ilike.%${search}%`);
-    const { data: leads, error, count } = source
-      ? await q.eq("source_id", source).order("updated_at", { ascending: false }).order("id").range((page - 1) * SALES_PAGE_SIZE, page * SALES_PAGE_SIZE - 1)
-      : { data: [], error: null, count: 0 };
-    if (error) throw error;
     let usersQuery = ctx.db.from("profiles").select("id,name,full_name,role,is_active,status").in("role", ["admin", "sales"]).order("name");
-    const { data: users, error: usersError } = await usersQuery;
+    const [{ data: leads, error, count }, { data: users, error: usersError }] = await Promise.all([
+      source ? q.eq("source_id", source).order("updated_at", { ascending: false }).order("id").range((page - 1) * SALES_PAGE_SIZE, page * SALES_PAGE_SIZE - 1)
+        : { data: [], error: null, count: 0 },
+      usersQuery,
+    ]);
+    if (error) throw error;
     if (usersError) throw usersError;
     return salesJson({ leads, total: count, page, bucket: bucket.id, page_size: SALES_PAGE_SIZE, role: ctx.role,
       viewer: { id: ctx.user.id, name: ctx.profile.name || ctx.profile.full_name || ctx.user.email },

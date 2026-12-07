@@ -7,6 +7,8 @@ import {
   useEffect,
   useRef,
   useState,
+  lazy,
+  Suspense,
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -43,7 +45,8 @@ import toast from "react-hot-toast";
 import { authFetch } from "@/lib/authFetch";
 import PageHeader from "@/components/PageHeader";
 import CrmTooltip from "@/components/CrmTooltip";
-import SalesInsights from "./SalesInsights";
+const SalesInsights = lazy(() => import("./SalesInsights"));
+const CallingSummary = lazy(() => import("./CallingSummary"));
 import FormInput from "@/app/(dashboard)/admin/clients/components/FormInput";
 import FormSelect from "@/app/(dashboard)/admin/clients/components/FormSelect";
 import {
@@ -66,6 +69,7 @@ const VIEWS = [
   { id: "followups", label: "Follow-ups", icon: CalendarClock },
   { id: "calendar", label: "Meetings", icon: CalendarDays },
   { id: "eod", label: "Daily EOD", icon: ClipboardList },
+  { id: "summary", label: "Range Summary", icon: CalendarDays },
 ];
 const METRICS = [
   ["dialed", "Calls dialed"],
@@ -689,7 +693,7 @@ export default function SalesWorkspace() {
   }, [loadDetail, revision]);
 
   useEffect(() => {
-    if (!queue.role) return;
+    if (!queue.role || !filters.source || view === "summary") return;
     let alive = true;
     setResourceLoading(true);
     setResourceError("");
@@ -1011,7 +1015,7 @@ export default function SalesWorkspace() {
           </p>
         )}
         {/* <div className={styles.confidential}><ShieldCheck size={14} /><span>Confidential</span><span className={styles.watermark}>{queue.viewer.name || "Authorized CRM user"} · {viewedAt}</span></div> */}
-        <div className={styles.metricHeading}>
+        {view !== "summary" && <><div className={styles.metricHeading}>
           <span>Call activity · {fmt(`${eodDate}T00:00:00+05:30`, true)}</span>
           <small>Recorded attempts, not unique leads</small>
         </div>
@@ -1047,13 +1051,16 @@ export default function SalesWorkspace() {
           })}
         </div>
         {filters.source && (
+          <Suspense fallback={<div className={styles.chartLoading} aria-label="Loading calling charts" />}>
           <SalesInsights
             data={insights}
             loading={insightsLoading}
             error={insightsError}
             onRetry={refresh}
           />
+          </Suspense>
         )}
+        </>}
         <nav className={styles.tabs} aria-label="Sales views">
           {VIEWS.map(({ id, label, icon: Icon }) => (
             <button
@@ -1073,7 +1080,7 @@ export default function SalesWorkspace() {
           ))}
         </nav>
 
-        {admin && view !== "leads" && (
+        {admin && view !== "leads" && view !== "summary" && (
           <div className={styles.ownerFilter}>
             <FormSelect
               label="Team member"
@@ -1086,7 +1093,11 @@ export default function SalesWorkspace() {
             />
           </div>
         )}
-        {!filters.source ? (
+        {view === "summary" ? (
+          <Suspense fallback={<p className={styles.muted}>Loading summary...</p>}>
+            <CallingSummary sources={sources} revision={revision} />
+          </Suspense>
+        ) : !filters.source ? (
           <div className={styles.empty}>
             <FolderOpen size={28} />
             <h3>Select a source</h3>

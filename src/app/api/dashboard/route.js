@@ -4,7 +4,7 @@ import { getAdminUserIds } from "@/lib/notifications/service";
 import { getAuthContext, isAdmin, CRM_USER_ROLES } from "@/lib/auth/permissions";
 import { generateTaskDateNotifications } from "@/lib/tasks/alerts";
 import { getTaskDataClient } from "@/lib/tasks/assignees";
-import { getTaskLifecycle, summarizeTasks } from "@/lib/tasks/performance";
+import { getTaskLifecycle, summarizeTasks, groupTaskActivities } from "@/lib/tasks/performance";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -74,6 +74,14 @@ export async function GET(request) {
     return dashboardJson({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const birthdayDataPromise = fetch(new URL("/api/birthdays?range=upcoming&days=14", request.url), {
+      headers: {
+        authorization: request.headers.get("authorization") || "",
+        cookie: request.headers.get("cookie") || "",
+      },
+      cache: "no-store",
+    }).then(async (response) => response.ok ? response.json() : { today: [], upcoming: [] })
+      .catch(() => ({ today: [], upcoming: [] }));
   await generateTaskDateNotifications(supabase, user.id);
 
   const admin = isAdmin(role);
@@ -145,8 +153,9 @@ export async function GET(request) {
     assignmentsByTask.set(assignment.task_id, existing);
   }
 
+  const activityByTask = groupTaskActivities(taskActivityRes.data || []);
   const allTasks = (tasksRes.data || []).map((task) => ({
-    ...getTaskLifecycle(task, taskActivityRes.data || []),
+    ...getTaskLifecycle(task, activityByTask.get(task.id) || []),
     task_assignments: assignmentsByTask.get(task.id) || [],
   }));
   const visibleTasks = admin
@@ -231,13 +240,7 @@ export async function GET(request) {
     };
   });
 
-  const birthdayResponse = await fetch(new URL("/api/birthdays?range=upcoming&days=14", request.url), {
-    headers: {
-      authorization: request.headers.get("authorization") || "",
-      cookie: request.headers.get("cookie") || "",
-    },
-  });
-  const birthdayData = birthdayResponse.ok ? await birthdayResponse.json() : { today: [], upcoming: [] };
+  const birthdayData = await birthdayDataPromise;
   const nearestUpcomingDays = birthdayData.upcoming?.[0]?.days_until;
   const nearestUpcomingBirthdays =
     nearestUpcomingDays === undefined

@@ -6,7 +6,7 @@ import { AlertTriangle, BellRing, CalendarClock, CalendarDays, ClipboardList, Hi
 import PageHeader from "@/components/PageHeader";
 import CrmTooltip from "@/components/CrmTooltip";
 import BrandLoader from "@/components/BrandLoader";
-import DashboardCharts from "@/components/dashboard/DashboardCharts";
+import DashboardCharts from "@/components/dashboard/LazyDashboardCharts";
 import DashboardCallingOverview from "../DashboardCallingOverview";
 import { authFetch } from "@/lib/authFetch";
 import { supabase } from "@/lib/supabaseClient";

@@ -44,6 +44,7 @@ const OWNER_META = {
   guardian: { label: "Guardian Documents", icon: ShieldCheck, tone: "bg-amber-50 text-amber-700 border-amber-100" },
   bank: { label: "Bank Documents", icon: Banknote, tone: "bg-emerald-50 text-emerald-700 border-emerald-100" },
   client: { label: "Client Documents", icon: FileText, tone: "bg-slate-50 text-slate-700 border-slate-100" },
+  personal: { label: "Personal Details", icon: UserRound, tone: "bg-blue-50 text-blue-700 border-blue-100" },
 };
 
 function groupRequirements(requirements) {
@@ -101,25 +102,25 @@ function getNotes(taxStatus, holdingPattern) {
   ];
 }
 
-export default function DocumentRequirementGuide({ taxStatus, canOpenClients = false }) {
-  const isIndividual = taxStatus === TAX_STATUS.INDIVIDUAL;
+export default function DocumentRequirementGuide({ taxStatus, canOpenClients = false, guide = null }) {
+  const isIndividual = !guide && taxStatus === TAX_STATUS.INDIVIDUAL;
   const [holdingPattern, setHoldingPattern] = useState(HOLDING_PATTERN.SINGLE);
   const effectiveHoldingPattern = isIndividual ? holdingPattern : HOLDING_PATTERN.SINGLE;
 
   const requirements = useMemo(
-    () => getDocumentRequirements(taxStatus, effectiveHoldingPattern),
-    [effectiveHoldingPattern, taxStatus]
+    () => guide?.requirements || getDocumentRequirements(taxStatus, effectiveHoldingPattern),
+    [effectiveHoldingPattern, taxStatus, guide]
   );
   const grouped = useMemo(() => groupRequirements(requirements), [requirements]);
   const stats = getRequirementStats(requirements);
-  const meta = TAX_STATUS_META[taxStatus] || TAX_STATUS_META[TAX_STATUS.INDIVIDUAL];
-  const notes = getNotes(taxStatus, effectiveHoldingPattern);
+  const meta = guide || TAX_STATUS_META[taxStatus] || TAX_STATUS_META[TAX_STATUS.INDIVIDUAL];
+  const notes = guide?.notes || getNotes(taxStatus, effectiveHoldingPattern);
 
   return (
     <div className="space-y-6">
       <Link href="/admin/document-requirements" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700">
         <ArrowLeft size={16} />
-        Back to tax status selection
+        Back to Required Docs
       </Link>
 
       <PageHeader
@@ -199,7 +200,7 @@ export default function DocumentRequirementGuide({ taxStatus, canOpenClients = f
             </div>
           </div>
 
-          <div className="glass-card p-5">
+          {!guide && <div className="glass-card p-5">
             <h2 className="text-lg font-semibold text-gray-900">Upload Location</h2>
             <p className="mt-2 text-sm leading-6 text-gray-600">
               Documents are uploaded from the client profile document view. Parsed data then appears in the complete client profile.
@@ -207,7 +208,7 @@ export default function DocumentRequirementGuide({ taxStatus, canOpenClients = f
             {canOpenClients && <Link href="/admin/clients" className="mt-4 inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
               Open Clients
             </Link>}
-          </div>
+          </div>}
         </aside>
       </section>
     </div>
