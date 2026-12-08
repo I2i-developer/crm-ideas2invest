@@ -1,6 +1,7 @@
 import { Toaster } from "react-hot-toast";
 import { Geist, Geist_Mono } from "next/font/google";
 import ThemeBootstrap from "@/components/ThemeBootstrap";
+import IdleSessionGuard from "@/components/IdleSessionGuard";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -39,6 +40,7 @@ export default function RootLayout({ children }) {
         className={`${geistSans.variable} ${geistMono.variable} overflow-x-hidden antialiased`}
       >
         <ThemeBootstrap />
+        <IdleSessionGuard />
         {children}
         <Toaster position="top-center" />
       </body>
